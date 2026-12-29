@@ -2,9 +2,19 @@
 
 A full-stack, AI-powered internal assistant for product and growth teams. It ingests Lenny's Podcast transcripts, answers grounded questions with citations, generates Ship 30 for 30 style essays, and renders Markdown or isolated HTML artifacts beside the chat.
 
+## The problem it solves
+
+Lenny's Podcast has hundreds of hours of advice for product and growth teams. Nobody has time to listen again to find the one answer they remember.
+
+**What users run into**
+
+- Search finds an episode, not the sentence that matters
+- A general chatbot gives advice without saying who said it
+- Turning an answer into a post or a page is another hour of work
+
 ## Architecture
 
-- `frontend/`: Vite + React chat UI with model status, source citations, mode controls, and a Claude Artifacts-style viewer.
+- `frontend/`: Vite + React chat UI with model status, source citations, mode controls, and a viewer for the pages it makes.
 - `backend/`: FastAPI API, SQLAlchemy persistence, agent routing, model adapters, transcript ingestion, retrieval, and tests.
 - `postgres`: Stores sessions, messages, transcript documents, and chunks.
 - `ollama`: Local LLM provider for the required demo.

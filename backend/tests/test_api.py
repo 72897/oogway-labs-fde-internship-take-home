@@ -2,6 +2,7 @@ from fastapi.testclient import TestClient
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
 from app.db import get_db
 from app.models import Base
 
@@ -12,7 +13,12 @@ except TypeError as exc:
 
 
 def test_health_contract():
-    engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
+    # One shared connection: every new connection to :memory: is a separate, empty database
+    engine = create_engine(
+        "sqlite:///:memory:",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine)
 

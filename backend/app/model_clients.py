@@ -46,10 +46,13 @@ class OpenAIClient(LLMClient):
             raise LLMUnavailable("OPENAI_API_KEY is not configured.")
         payload = {"model": self.model, "messages": [{"role": "system", "content": system}, *messages]}
         headers = {"Authorization": f"Bearer {self.api_key}"}
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
-            resp = await client.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload)
-            resp.raise_for_status()
-            return resp.json()["choices"][0]["message"]["content"].strip()
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                resp = await client.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload)
+                resp.raise_for_status()
+                return resp.json()["choices"][0]["message"]["content"].strip()
+        except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+            raise LLMUnavailable(f"OpenAI request failed: {exc}") from exc
 
 
 class AnthropicClient(LLMClient):
@@ -64,10 +67,13 @@ class AnthropicClient(LLMClient):
             raise LLMUnavailable("ANTHROPIC_API_KEY is not configured.")
         payload = {"model": self.model, "max_tokens": 1600, "system": system, "messages": messages}
         headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}
-        async with httpx.AsyncClient(timeout=self.timeout) as client:
-            resp = await client.post("https://api.anthropic.com/v1/messages", headers=headers, json=payload)
-            resp.raise_for_status()
-            return "".join(block.get("text", "") for block in resp.json().get("content", [])).strip()
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                resp = await client.post("https://api.anthropic.com/v1/messages", headers=headers, json=payload)
+                resp.raise_for_status()
+                return "".join(block.get("text", "") for block in resp.json().get("content", [])).strip()
+        except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
+            raise LLMUnavailable(f"Provider request failed: {exc}") from exc
 
 
 def make_llm(settings: Settings) -> LLMClient:

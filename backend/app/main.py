@@ -1,4 +1,5 @@
 import logging
+from contextlib import asynccontextmanager
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
@@ -15,7 +16,19 @@ from .schemas import ChatRequest, ChatResponse, HealthOut, SessionCreate, Sessio
 settings = get_settings()
 configure_logging(settings.log_level)
 log = logging.getLogger("lenny-assistant")
-app = FastAPI(title=settings.app_name, version="0.1.0")
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    try:
+        init_db()
+        log.info("startup_complete provider=%s", settings.llm_provider)
+    except SQLAlchemyError as exc:
+        log.error("database_startup_failed error=%s", exc)
+    yield
+
+
+app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
@@ -23,15 +36,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def startup() -> None:
-    try:
-        init_db()
-        log.info("startup_complete provider=%s", settings.llm_provider)
-    except SQLAlchemyError as exc:
-        log.error("database_startup_failed error=%s", exc)
 
 
 def agent(db: Session = Depends(get_db), cfg: Settings = Depends(get_settings)) -> AgentService:

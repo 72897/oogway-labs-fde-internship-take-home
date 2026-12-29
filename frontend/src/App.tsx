@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import DOMPurify from "dompurify";
 import ReactMarkdown from "react-markdown";
 import rehypeSanitize from "rehype-sanitize";
@@ -12,7 +12,7 @@ type Citation = { title: string; guest?: string; source_id: string; chunk_index:
 type Artifact = { type: "markdown" | "html"; title: string; content: string };
 type ChatMessage = { role: "user" | "assistant"; content: string; citations?: Citation[]; artifact?: Artifact | null };
 
-const modes: { id: Mode; label: string; icon: JSX.Element }[] = [
+const modes: { id: Mode; label: string; icon: ReactNode }[] = [
   { id: "answer", label: "Answer", icon: <Sparkles size={16} /> },
   { id: "ship30", label: "Essay", icon: <FileText size={16} /> },
   { id: "artifact_markdown", label: "Markdown", icon: <Hammer size={16} /> },
